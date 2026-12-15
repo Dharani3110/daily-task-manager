@@ -57,20 +57,20 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
           
-      #install Trivy     
+      # install Trivy (pinned version)
       - name: Install Trivy
         run: |
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.77.0 
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/v0.77.0/contrib/install.sh | sudo sh -s -- -b /usr/local/bin v0.77.0
+
       # pipeline fails here if there is a HIGH or CRITICAL vulnerability (with a fix available)
       - name: Scan image with Trivy
         run: |
-	  trivy image \
+          trivy image \
             --severity HIGH,CRITICAL \
             --exit-code 1 \
             --ignore-unfixed \
             ${{ env.IMAGE }}:${{ steps.vars.outputs.sha }}
-   
-
+            
       # login + push only on push to main, not on pull requests
       - name: Login to Docker Hub
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
