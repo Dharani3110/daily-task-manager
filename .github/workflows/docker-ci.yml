@@ -53,6 +53,8 @@ jobs:
         with:
           context: ./${{ matrix.service }}
           load: true
+          pull: true
+          no-cache: true
           tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.sha }}
           
       # install Trivy (pinned version)
