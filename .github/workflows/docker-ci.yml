@@ -52,9 +52,9 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./${{ matrix.service }}
-          load: true
           pull: true
           no-cache: true
+          load: true
           tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.sha }}
           
       # install Trivy (pinned version)
