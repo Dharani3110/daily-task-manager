@@ -54,8 +54,6 @@ jobs:
           context: ./${{ matrix.service }}
           load: true
           tags: ${{ env.IMAGE }}:${{ steps.vars.outputs.sha }}
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
           
       # install Trivy (pinned version)
       - name: Install Trivy
