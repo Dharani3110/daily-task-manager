@@ -1,0 +1,19 @@
+# ---- stage 1: install only production dependencies ----
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+# ---- stage 2: final image (no npm cache, no dev stuff) ----
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# don't run as root
+USER node
+
+EXPOSE 5000
+CMD ["node", "server.js"]

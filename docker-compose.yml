@@ -1,0 +1,78 @@
+services:
+  mongo:
+    image: mongo:8
+    container_name: tm-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      # password is read from a docker secret file, not from an env variable
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_password
+    secrets:
+      - mongo_password
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - db-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USERNAME}/task-manager-backend:${IMAGE_TAG:-latest}
+    container_name: tm-backend
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      MONGO_HOST: mongo
+      MONGO_DB: ${MONGO_DB}
+      MONGO_USER: ${MONGO_USER}
+      MONGO_PASSWORD_FILE: /run/secrets/mongo_password
+    secrets:
+      - mongo_password
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - app-net
+      - db-net
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USERNAME}/task-manager-frontend:${IMAGE_TAG:-latest}
+    container_name: tm-frontend
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-net
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  mongo_password:
+    file: ./secrets/mongo_password.txt
+
+volumes:
+  mongo-data:
+
+networks:
+  # frontend <-> backend
+  app-net:
+  # backend <-> mongo (internal = no internet, and the frontend can't reach the db)
+  db-net:
+    internal: true
