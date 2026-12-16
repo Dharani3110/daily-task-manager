@@ -17,10 +17,7 @@ FROM nginx/nginx-unprivileged:stable-alpine
 # Upgrade Alpine packages, including BusyBox
 USER root
 
-RUN apk update \
-    && apk upgrade --no-cache \
-    && apk info -v busybox busybox-binsh ssl_client
-
+RUN apk upgrade --no-cache 
 # Restore non-root execution
 USER nginx
 
